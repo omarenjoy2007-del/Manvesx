@@ -138,7 +138,7 @@
     $('msg').textContent = 'جارٍ تنفيذ الطلب...'; $('msg').className = 'message';
     try {
       const options = { email, password };
-      if (mode === 'up') options.options = { emailRedirectTo: location.origin + location.pathname };
+      if (mode === 'up') options.options = { emailRedirectTo: 'https://omarenjoy2007-del.github.io/Manvesx/' };
       const { data, error } = mode === 'in' ? await client.auth.signInWithPassword({ email, password }) : await client.auth.signUp(options);
       if (error) throw error;
       $('msg').textContent = mode === 'in' ? 'تم تسجيل الدخول بنجاح.' :
