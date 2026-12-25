@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مانفكس — قراءة المانهوا والمانجا</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #08090d;
+      --surface: #11141d;
+      --surface-2: #181c29;
+      --line: #252b3d;
+      --text: #f5f7fb;
+      --muted: #98a2b3;
+      --brand: #e11d48;
+      --brand-2: #be123c;
+      --gold: #f59e0b;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    button, input, select {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 13px;
+    }
+    button { cursor: pointer; font-weight: 700; transition: 0.15s ease; }
+    button:hover { border-color: #475467; }
+    button.brand { background: var(--brand); border-color: var(--brand); color: #fff; }
+    button.brand:hover { background: var(--brand-2); }
+    button.gold { background: var(--gold); border-color: var(--gold); color: #111827; }
+    button.light { background: #fff; border-color: #fff; color: #090d16; }
+    button.active { border-color: var(--brand); background: rgba(225, 29, 72, 0.16); color: #fda4af; }
+    .hidden { display: none !important; }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(8, 9, 13, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+    .nav-wrap {
+      min-height: 64px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 22px;
+      letter-spacing: -0.5px;
+    }
+    .logo-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--brand), #7c3aed);
+      color: #fff;
+      font-size: 16px;
+    }
+    nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .tag.live { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
+    .coins {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+    }
+
+    main { padding: 20px 0 72px; display: grid; gap: 28px; }
+    .alert {
+      border-radius: 12px;
+      padding: 12px 16px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .alert.err { border-color: rgba(239, 68, 68, 0.55); background: rgba(127, 29, 29, 0.3); color: #fecaca; }
+
+    /* Hero Slider */
+    .hero {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      min-height: 320px;
+      display: grid;
+      align-items: end;
+      background: linear-gradient(90deg, rgba(8, 9, 13, 0.95) 0%, rgba(8, 9, 13, 0.65) 55%, rgba(225, 29, 72, 0.22) 100%), var(--surface);
+    }
+    .hero-inner { padding: 28px; max-width: 660px; display: grid; gap: 12px; }
+    .hero h1 { margin: 0; font-size: clamp(24px, 4vw, 38px); line-height: 1.2; }
+    .hero p { margin: 0; color: #d0d5dd; font-size: 15px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 4px; }
+
+    /* Section Headings */
+    .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .sec-title { margin: 0; font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .sec-title::before { content: ""; width: 4px; height: 20px; border-radius: 99px; background: var(--brand); display: inline-block; }
+
+    /* Filter Bar */
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { padding: 7px 14px; border-radius: 999px; font-size: 13px; }
+
+    /* Cards Grid */
+    .grid-manga { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+      display: grid;
+      grid-template-rows: 255px auto;
+    }
+    .card:hover { transform: translateY(-4px); border-color: var(--brand); }
+    .thumb { position: relative; background: var(--surface-2); overflow: hidden; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .badge-top {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(8, 9, 13, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .card-body { padding: 11px 12px; display: grid; gap: 4px; }
+    .card-title { margin: 0; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-meta { font-size: 12px; color: var(--muted); }
+
+    /* Latest Updates Strip */
+    .updates-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+    .update-row {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .update-row:hover { border-color: var(--brand); }
+    .update-row img { width: 64px; height: 86px; border-radius: 9px; object-fit: cover; }
+
+    /* Panels */
+    .box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+    .detail-grid { display: grid; gap: 20px; grid-template-columns: 200px 1fr; }
+    @media (max-width: 700px) { .detail-grid { grid-template-columns: 1fr; } }
+    .detail-cover { width: 100%; aspect-ratio: 3/4; border-radius: 14px; object-fit: cover; background: var(--surface-2); }
+    .chapter-list { display: grid; gap: 8px; }
+    .chapter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .chapter-row:hover { border-color: var(--brand); }
+
+    /* Reader */
+    .reader-pages {
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+    .reader-pages img { width: 100%; height: auto; display: block; }
+
+    .store-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+    .form-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-wrap">
+      <div class="logo">
+        <span class="logo-mark">M</span>
+        <span>مانفكس</span>
+        <span id="roleTag" class="tag">زائر</span>
+        <span id="modeTag" class="tag">معاينة</span>
+      </div>
+
+      <nav>
+        <button class="tab-btn active" data-tab="home">الرئيسية</button>
+        <button class="tab-btn" data-tab="updates">أحدث الفصول</button>
+        <button class="tab-btn" data-tab="store">المتجر</button>
+        <button class="tab-btn role-studio hidden" data-tab="studio">الاستوديو</button>
+        <button class="tab-btn role-admin hidden" data-tab="admin">الأدمن</button>
+        <button class="tab-btn" data-tab="settings">الإعدادات</button>
+      </nav>
+
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+        <span id="coinsBox" class="coins">0 عملة</span>
+        <button id="authBtn" class="light">دخول بجوجل</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="alertBox" class="alert hidden">
+      <span id="alertText"></span>
+      <button onclick="document.getElementById('alertBox').classList.add('hidden')">إغلاق</button>
+    </div>
+
+    <!-- الرئيسية -->
+    <section id="tab-home" style="display:grid; gap:26px;">
+      <div class="hero">
+        <div class="hero-inner">
+          <span class="tag" style="width:max-content; color:#fda4af; border-color:rgba(225,29,72,0.45);">عمل مميز</span>
+          <h1 id="heroTitle">بوابة الظل</h1>
+          <p id="heroDesc">تابع أحدث فصول المانهوا المترجمة والمنشورة بجودة عالية وقراءة عمودية متصلة.</p>
+          <div class="hero-actions">
+            <button id="heroReadBtn" class="brand">اقرأ الآن</button>
+            <button onclick="openTab('store')">شحن العملات</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-head">
+          <h2 class="sec-title">الأعمال المتاحة</h2>
+          <input id="searchBox" placeholder="ابحث باسم العمل..." style="min-width:230px;" />
+        </div>
+
+        <div class="filters">
+          <div id="genreChips" class="chips">
+            <button class="chip active" data-genre="all">الكل</button>
+            <button class="chip" data-genre="أكشن">أكشن</button>
+            <button class="chip" data-genre="فانتازيا">فانتازيا</button>
+            <button class="chip" data-genre="موريم">موريم</button>
+            <button class="chip" data-genre="رومانسي">رومانسي</button>
+          </div>
+          <select id="sortSelect">
+            <option value="newest">الأحدث</option>
+            <option value="title">أبجدياً</option>
+          </select>
+        </div>
+
+        <div id="mangaGrid" class="grid-manga"></div>
+      </div>
+
+      <!-- صفحة العمل -->
+      <div id="seriesBox" class="box hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <button onclick="closeSeriesBox()">← رجوع للقائمة</button>
+          <span id="seriesStatus" class="tag"></span>
+        </div>
+        <div class="detail-grid">
+          <img id="seriesCover" class="detail-cover" alt="غلاف" />
+          <div style="display:grid; gap:10px; align-content:start;">
+            <h2 id="seriesTitle" style="margin:0; font-size:26px;"></h2>
+            <p id="seriesSynopsis" class="muted" style="margin:0; font-size:15px;"></p>
+            <div id="seriesGenres" class="chips"></div>
+          </div>
+        </div>
+        <h3 style="margin:0;">قائمة الفصول</h3>
+        <div id="chapterList" class="chapter-list"></div>
+      </div>
+
+      <!-- القارئ -->
+      <div id="readerBox" class="box hidden">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <h2 id="readerTitle" style="margin:0; font-size:20px;"></h2>
+            <div id="readerMeta" class="muted"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="prevChapterBtn">الفصل السابق</button>
+            <button id="nextChapterBtn">الفصل التالي</button>
+            <button onclick="closeReaderBox()">إغلاق القارئ</button>
+          </div>
+        </div>
+        <div id="readerPages" class="reader-pages"></div>
+      </div>
+    </section>
+
+    <!-- أحدث الفصول -->
+    <section id="tab-updates" class="hidden">
+      <div class="sec-head">
+        <h1 class="sec-title">أحدث التحديثات</h1>
+      </div>
+      <div id="updatesGrid" class="updates-grid"></div>
+    </section>
+
+    <!-- المتجر -->
+    <section id="tab-store" class="hidden">
+      <div class="sec-head">
+        <h1 class="sec-title">متجر العملات</h1>
+      </div>
+      <div id="storeGrid" class="store-grid"></div>
+    </section>
+
+    <!-- الاستوديو -->
+    <section id="tab-studio" class="hidden">
+      <div class="sec-head">
+        <h1 class="sec-title">الاستوديو — رفع صفحات الفصول</h1>
+      </div>
+      <form id="uploadForm" class="box">
+        <div class="form-grid">
+          <label>معرّف العمل (Series UUID)
+            <input id="upSeries" required placeholder="UUID" />
+          </label>
+          <label>معرّف الفصل (Chapter UUID)
+            <input id="upChapter" required placeholder="UUID" />
+          </label>
+          <label>رقم أول صفحة
+            <input id="upStart" type="number" min="1" value="1" />
+          </label>
+          <label>صور الصفحات
+            <input id="upFiles" type="file" accept="image/*" multiple required />
+          </label>
+        </div>
+        <button type="submit" class="brand" style="width:max-content;">رفع إلى MANHWA-IMAGES</button>
+      </form>
+    </section>
+
+    <!-- الأدمن -->
+    <section id="tab-admin" class="hidden">
+      <div class="sec-head">
+        <h1 class="sec-title">الأدمن — تسعير الفصول</h1>
+      </div>
+      <form id="priceForm" class="box">
+        <div class="form-grid">
+          <label>معرّف الفصل (Chapter UUID)
+            <input id="priceChapter" required placeholder="UUID" />
+          </label>
+          <label>تكلفة العملات (0 = مجاني)
+            <input id="priceCoins" type="number" min="0" value="5" />
+          </label>
+        </div>
+        <button type="submit" class="gold" style="width:max-content;">تحديث السعر</button>
+      </form>
+    </section>
+
+    <!-- الإعدادات -->
+    <section id="tab-settings" class="hidden">
+      <div class="sec-head">
+        <h1 class="sec-title">إعدادات الاتصال</h1>
+      </div>
+      <form id="cfgForm" class="box">
+        <div class="form-grid">
+          <label>Project URL
+            <input id="cfgUrl" />
+          </label>
+          <label>Publishable Key
+            <input id="cfgKey" />
+          </label>
+          <label>Storage Bucket
+            <input id="cfgBucket" />
+          </label>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="submit" class="brand">حفظ وإعادة الاتصال</button>
+          <button type="button" id="resetCfgBtn">استعادة الافتراضي</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULT_URL = "https://fpwlhpzeriyoikrteyhx.supabase.co";
+    const DEFAULT_KEY = "sb_publishable_495mVZcPBKnyUBs3JjSiQQ_O5wgA0Vc";
+    const DEFAULT_BUCKET = "MANHWA-IMAGES";
+
+    const SAMPLE_SERIES = [
+      { id: "s1", title: "بوابة الظل", genres: ["أكشن"], status: "مستمر", synopsis: "بوابة غامضة تظهر في وسط المدينة وتختبر أضعف الصيادين.", cover_url: "" },
+      { id: "s2", title: "سجلات الرماد", genres: ["فانتازيا"], status: "مستمر", synopsis: "مملكة قديمة تستيقظ على لعنة السيوف المنسية.", cover_url: "" },
+      { id: "s3", title: "نصل الربيع", genres: ["موريم"], status: "مستمر", synopsis: "تلميذ منبوذ يبدأ رحلة الانتقام في عالم الفنون القتالية.", cover_url: "" },
+      { id: "s4", title: "ليلة القمر القرمزي", genres: ["رومانسي"], status: "مكتمل", synopsis: "عهد قديم يجمع بين وريثة نبيلة وحارس من الظلال.", cover_url: "" }
+    ];
+
+    const SAMPLE_PACKAGES = [
+      { id: "p1", name: "باقة البداية", coins: 50, bonus_coins: 0, price_usd: 1.99 },
+      { id: "p2", name: "باقة القارئ", coins: 150, bonus_coins: 15, price_usd: 4.99 },
+      { id: "p3", name: "باقة الماراثون", coins: 400, bonus_coins: 60, price_usd: 9.99 }
+    ];
+
+    let cfg = {
+      url: localStorage.getItem("manvex_url") || DEFAULT_URL,
+      key: localStorage.getItem("manvex_key") || DEFAULT_KEY,
+      bucket: localStorage.getItem("manvex_bucket") || DEFAULT_BUCKET
+    };
+
+    let sb = null;
+    let isLive = false;
+    let user = null;
+    let profile = { role: "guest", coins: 0 };
+    let series = [];
+    let selectedGenre = "all";
+    let currentSeries = null;
+    let currentChapters = [];
+    let currentChapterIdx = -1;
+    let unlocked = new Set();
+
+    function notify(msg, isErr = false) {
+      const box = document.getElementById("alertBox");
+      document.getElementById("alertText").textContent = msg;
+      box.classList.toggle("err", isErr);
+      box.classList.remove("hidden");
+    }
+
+    function openTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll("main > section").forEach((s) => s.classList.add("hidden"));
+      document.getElementById(`tab-${tab}`).classList.remove("hidden");
+    }
+    document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => openTab(b.dataset.tab)));
+
+    function applyRoleUI() {
+      const role = profile.role || "guest";
+      const labels = { guest: "زائر", reader: "قارئ", studio: "استوديو", admin: "أدمن" };
+      document.getElementById("roleTag").textContent = labels[role] || role;
+      document.getElementById("coinsBox").textContent = `${profile.coins ?? 0} عملة`;
+      document.getElementById("authBtn").textContent = user ? "خروج" : "دخول بجوجل";
+
+      const canStudio = role === "studio" || role === "admin";
+      const canAdmin = role === "admin";
+      document.querySelectorAll(".role-studio").forEach((el) => el.classList.toggle("hidden", !canStudio));
+      document.querySelectorAll(".role-admin").forEach((el) => el.classList.toggle("hidden", !canAdmin));
+    }
+
+    function coverDataUrl(title, sub) {
+      const t = String(title || "مانهوا").slice(0, 18);
+      const s = String(sub || "MANVEX").slice(0, 12);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="540">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#e11d48"/><stop offset="55%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#090d16"/>
+        </linearGradient></defs>
+        <rect width="400" height="540" fill="url(#g)"/>
+        <rect x="24" y="24" width="352" height="492" rx="22" fill="none" stroke="rgba(255,255,255,0.18)"/>
+        <text x="200" y="255" text-anchor="middle" fill="#fff" font-size="34" font-weight="bold" font-family="sans-serif">${t}</text>
+        <text x="200" y="302" text-anchor="middle" fill="#fecdd3" font-size="18" font-family="sans-serif">${s}</text>
+      </svg>`;
+      return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    }
+
+    function renderHero() {
+      const top = series[0];
+      if (!top) return;
+      document.getElementById("heroTitle").textContent = top.title;
+      document.getElementById("heroDesc").textContent = top.synopsis || "تابع أحدث الفصول الآن.";
+      document.getElementById("heroReadBtn").onclick = () => openSeries(top.id);
+    }
+
+    function renderGrid() {
+      const q = document.getElementById("searchBox").value.trim().toLowerCase();
+      const sort = document.getElementById("sortSelect").value;
+
+      let list = series.filter((s) => {
+        const genres = Array.isArray(s.genres) ? s.genres : (s.genre ? [s.genre] : []);
+        const okGenre = selectedGenre === "all" || genres.includes(selectedGenre);
+        const okSearch = !q || String(s.title || "").toLowerCase().includes(q);
+        return okGenre && okSearch;
+      });
+
+      if (sort === "title") {
+        list = [...list].sort((a, b) => String(a.title).localeCompare(String(b.title), "ar"));
+      }
+
+      const grid = document.getElementById("mangaGrid");
+      grid.innerHTML = list.map((s) => {
+        const genres = Array.isArray(s.genres) ? s.genres : [];
+        const tag = genres[0] || "مانهوا";
+        const img = s.cover_url || coverDataUrl(s.title, tag);
+        return `
+          <article class="card" onclick="openSeries('${s.id}')">
+            <div class="thumb">
+              <img src="${img}" alt="${s.title}" loading="lazy" />
+              <span class="badge-top">${tag}</span>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">${s.title}</h3>
+              <div class="card-meta">${s.status || "مستمر"}</div>
+            </div>
+          </article>
+        `;
+      }).join("") || `<p class="muted">لا توجد أعمال مطابقة.</p>`;
+    }
+
+    function renderUpdates() {
+      const el = document.getElementById("updatesGrid");
+      el.innerHTML = series.slice(0, 8).map((s) => {
+        const genres = Array.isArray(s.genres) ? s.genres : [];
+        const img = s.cover_url || coverDataUrl(s.title, genres[0] || "جديد");
+        return `
+          <div class="update-row" onclick="openTab('home'); openSeries('${s.id}');">
+            <img src="${img}" alt="${s.title}" />
+            <div style="display:grid; align-content:center; gap:4px;">
+              <strong style="font-size:15px;">${s.title}</strong>
+              <span class="muted">${genres[0] || "مانهوا"} • ${s.status || "مستمر"}</span>
+              <span class="tag" style="width:max-content; margin-top:4px;">عرض الفصول</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.querySelectorAll("#genreChips .chip").forEach((c) => {
+      c.addEventListener("click", () => {
+        document.querySelectorAll("#genreChips .chip").forEach((x) => x.classList.remove("active"));
+        c.classList.add("active");
+        selectedGenre = c.dataset.genre;
+        renderGrid();
+      });
+    });
+    document.getElementById("searchBox").addEventListener("input", renderGrid);
+    document.getElementById("sortSelect").addEventListener("change", renderGrid);
+
+    async function openSeries(id) {
+      const s = series.find((x) => String(x.id) === String(id));
+      if (!s) return;
+      currentSeries = s;
+      const genres = Array.isArray(s.genres) ? s.genres : [];
+
+      document.getElementById("seriesTitle").textContent = s.title;
+      document.getElementById("seriesSynopsis").textContent = s.synopsis || "";
+      document.getElementById("seriesStatus").textContent = s.status || "مستمر";
+      document.getElementById("seriesCover").src = s.cover_url || coverDataUrl(s.title, genres[0]);
+      document.getElementById("seriesGenres").innerHTML = genres.map((g) => `<span class="tag">${g}</span>`).join("");
+
+      if (!isLive) {
+        currentChapters = [
+          { id: "c1", chapter_number: 1, title: "الفصل الأول", coin_cost: 0 },
+          { id: "c2", chapter_number: 2, title: "الفصل الثاني", coin_cost: 5 }
+        ];
+      } else {
+        const { data, error } = await sb.from("chapters").select("*").eq("series_id", s.id).order("chapter_number", { ascending: true });
+        if (error) return notify("خطأ في الفصول: " + error.message, true);
+        currentChapters = data || [];
+      }
+
+      document.getElementById("chapterList").innerHTML = currentChapters.map((ch, i) => {
+        const cost = Number(ch.coin_cost || 0);
+        return `
+          <div class="chapter-row" onclick="loadChapter(${i})">
+            <div>
+              <strong>الفصل ${ch.chapter_number}</strong>
+              <div class="muted">${ch.title || ""}</div>
+            </div>
+            <span class="tag">${cost > 0 ? `${cost} عملة` : "مجاني"}</span>
+          </div>
+        `;
+      }).join("") || `<p class="muted">لا توجد فصول منشورة بعد.</p>`;
+
+      document.getElementById("seriesBox").classList.remove("hidden");
+      document.getElementById("seriesBox").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function closeSeriesBox() {
+      document.getElementById("seriesBox").classList.add("hidden");
+      closeReaderBox();
+    }
+    function closeReaderBox() {
+      document.getElementById("readerBox").classList.add("hidden");
+    }
+
+    async function loadChapter(idx) {
+      const ch = currentChapters[idx];
+      if (!ch) return;
+      currentChapterIdx = idx;
+      const cost = Number(ch.coin_cost || 0);
+
+      document.getElementById("readerTitle").textContent = `${currentSeries.title} — الفصل ${ch.chapter_number}`;
+      document.getElementById("readerMeta").textContent = cost > 0 ? `السعر: ${cost} عملة` : "مجاني";
+      document.getElementById("readerBox").classList.remove("hidden");
+      document.getElementById("readerBox").scrollIntoView({ behavior: "smooth" });
+
+      const pagesEl = document.getElementById("readerPages");
+
+      if (cost > 0 && profile.role !== "admin" && !unlocked.has(ch.id)) {
+        pagesEl.innerHTML = `
+          <div style="padding:36px; text-align:center; display:grid; gap:12px;">
+            <div style="color:#fde68a; font-weight:700;">هذا الفصل مقفول بـ ${cost} عملة</div>
+            <button class="gold" style="margin:0 auto;" onclick="unlockChapter(${idx})">فتح الفصل</button>
+          </div>`;
+        return;
+      }
+
+      if (!isLive) {
+        pagesEl.innerHTML = [1, 2, 3].map((p) => `<img src="${coverDataUrl(`فصل ${ch.chapter_number}`, `صفحة ${p}`)}" alt="صفحة ${p}" />`).join("");
+        return;
+      }
+
+      const { data: pages, error } = await sb.from("chapter_pages").select("*").eq("chapter_id", ch.id).order("page_number", { ascending: true });
+      if (error) return notify("خطأ في الصفحات: " + error.message, true);
+      pagesEl.innerHTML = (pages || []).map((p) => {
+        const { data: pub } = sb.storage.from(cfg.bucket).getPublicUrl(p.image_path);
+        return `<img src="${pub.publicUrl}" alt="صفحة ${p.page_number}" loading="lazy" />`;
+      }).join("") || `<div style="padding:28px; text-align:center;" class="muted">لا توجد صفحات مرفوعة.</div>`;
+    }
+
+    async function unlockChapter(idx) {
+      const ch = currentChapters[idx];
+      const cost = Number(ch.coin_cost || 0);
+      if (!isLive) {
+        if ((profile.coins || 0) < cost) return notify("رصيدك غير كافٍ.", true);
+        profile.coins -= cost;
+        unlocked.add(ch.id);
+        applyRoleUI();
+        loadChapter(idx);
+        return;
+      }
+      const { error } = await sb.rpc("unlock_chapter", { p_chapter_id: ch.id, p_cost: cost });
+      if (error) return notify("تعذر فتح الفصل: " + error.message, true);
+      unlocked.add(ch.id);
+      loadChapter(idx);
+    }
+
+    document.getElementById("prevChapterBtn").addEventListener("click", () => {
+      if (currentChapterIdx > 0) loadChapter(currentChapterIdx - 1);
+    });
+    document.getElementById("nextChapterBtn").addEventListener("click", () => {
+      if (currentChapterIdx < currentChapters.length - 1) loadChapter(currentChapterIdx + 1);
+    });
+
+    function renderStore(pkgs) {
+      document.getElementById("storeGrid").innerHTML = (pkgs || []).map((p) => `
+        <div class="box" style="gap:8px;">
+          <h3 style="margin:0;">${p.name}</h3>
+          <div style="color:#fde68a; font-weight:800; font-size:20px;">${p.coins} عملة${p.bonus_coins ? ` + ${p.bonus_coins} هدية` : ""}</div>
+          <div class="muted">$${Number(p.price_usd || 0).toFixed(2)}</div>
+        </div>
+      `).join("") || `<p class="muted">لا توجد باقات.</p>`;
+    }
+
+    document.getElementById("authBtn").addEventListener("click", async () => {
+      if (!sb) return notify("تعذر تهيئة الاتصال.", true);
+      if (user) {
+        await sb.auth.signOut();
+        location.reload();
+        return;
+      }
+      await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.href } });
+    });
+
+    document.getElementById("uploadForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isLive) return notify("يلزم اتصال مباشر بـ Supabase للرفع.", true);
+      const sId = document.getElementById("upSeries").value.trim();
+      const cId = document.getElementById("upChapter").value.trim();
+      const start = Number(document.getElementById("upStart").value || 1);
+      const files = Array.from(document.getElementById("upFiles").files || []);
+
+      for (let i = 0; i < files.length; i++) {
+        const num = start + i;
+        const ext = files[i].name.split(".").pop() || "webp";
+        const path = `${sId}/${cId}/${String(num).padStart(3, "0")}.${ext}`;
+        const { error: uErr } = await sb.storage.from(cfg.bucket).upload(path, files[i], { upsert: true });
+        if (uErr) return notify(`فشل صفحة ${num}: ${uErr.message}`, true);
+        const { error: dErr } = await sb.from("chapter_pages").insert({ chapter_id: cId, page_number: num, image_path: path });
+        if (dErr) return notify(`فشل تسجيل صفحة ${num}: ${dErr.message}`, true);
+      }
+      notify(`تم رفع ${files.length} صفحة بنجاح.`);
+    });
+
+    document.getElementById("priceForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isLive) return notify("يلزم اتصال مباشر بـ Supabase.", true);
+      const cId = document.getElementById("priceChapter").value.trim();
+      const cost = Number(document.getElementById("priceCoins").value || 0);
+      const { error } = await sb.from("chapters").update({ coin_cost: cost }).eq("id", cId);
+      notify(error ? error.message : "تم تحديث السعر.", Boolean(error));
+    });
+
+    function syncCfg() {
+      document.getElementById("cfgUrl").value = cfg.url;
+      document.getElementById("cfgKey").value = cfg.key;
+      document.getElementById("cfgBucket").value = cfg.bucket;
+    }
+    syncCfg();
+
+    document.getElementById("cfgForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      cfg = {
+        url: document.getElementById("cfgUrl").value.trim(),
+        key: document.getElementById("cfgKey").value.trim(),
+        bucket: document.getElementById("cfgBucket").value.trim() || DEFAULT_BUCKET
+      };
+      localStorage.setItem("manvex_url", cfg.url);
+      localStorage.setItem("manvex_key", cfg.key);
+      localStorage.setItem("manvex_bucket", cfg.bucket);
+      await boot();
+    });
+
+    document.getElementById("resetCfgBtn").addEventListener("click", async () => {
+      localStorage.removeItem("manvex_url");
+      localStorage.removeItem("manvex_key");
+      localStorage.removeItem("manvex_bucket");
+      cfg = { url: DEFAULT_URL, key: DEFAULT_KEY, bucket: DEFAULT_BUCKET };
+      syncCfg();
+      await boot();
+    });
+
+    async function boot() {
+      const modeTag = document.getElementById("modeTag");
+      try {
+        sb = window.supabase.createClient(cfg.url, cfg.key);
+        const { data: { session } } = await sb.auth.getSession();
+        user = session?.user || null;
+
+        if (user) {
+          const { data: prof } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
+          profile = prof || { role: "reader", coins: 0 };
+        } else {
+          profile = { role: "guest", coins: 0 };
+        }
+
+        const { data: dbSeries, error: sErr } = await sb.from("series").select("*").order("created_at", { ascending: false });
+        if (sErr) throw sErr;
+
+        const { data: pkgs } = await sb.from("store_packages").select("*").eq("is_active", true);
+
+        isLive = true;
+        series = (dbSeries && dbSeries.length) ? dbSeries : SAMPLE_SERIES;
+        modeTag.textContent = "مباشر";
+        modeTag.className = "tag live";
+        renderHero();
+        renderGrid();
+        renderUpdates();
+        renderStore(pkgs && pkgs.length ? pkgs : SAMPLE_PACKAGES);
+        applyRoleUI();
+      } catch (err) {
+        isLive = false;
+        series = SAMPLE_SERIES;
+        modeTag.textContent = "معاينة";
+        modeTag.className = "tag";
+        renderHero();
+        renderGrid();
+        renderUpdates();
+        renderStore(SAMPLE_PACKAGES);
+        applyRoleUI();
+        notify(`تعذر الاتصال المباشر بـ Supabase (${err?.message || "خطأ"}) — تم عرض المعاينة.`, true);
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>
